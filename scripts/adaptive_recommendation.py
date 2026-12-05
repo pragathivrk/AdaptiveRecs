@@ -1,9 +1,9 @@
 
 from pyspark.sql import SparkSession
 from pyspark.sql.functions import (
-    col, split, explode, trim, avg,
-    count, sum as spark_sum, desc
+    col, split, explode, trim, count, desc
 )
+from scoring import adaptive_interest_aggregation
 
 spark = (
     SparkSession.builder
@@ -50,7 +50,7 @@ user_tags = engagement.join(
 interests = user_tags.groupBy(
     "user_id", "tag"
 ).agg(
-    avg("adaptive_score").alias("interest_score"),
+    adaptive_interest_aggregation(),
     count("*").alias("interaction_count")
 )
 

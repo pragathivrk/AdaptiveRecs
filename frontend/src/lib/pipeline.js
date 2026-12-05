@@ -20,18 +20,20 @@ export const STAGES = [
     id: 'recommend',
     title: 'Recommend',
     summary: 'Unwatched videos are ranked by how well their tags match the profile.',
-    scripts: [{ file: 'recommend_videos.py', message: 'Recommendations generated successfully!' }]
+    scripts: [{ file: 'recommend_videos.py', message: 'Recommendations generated for 10 users.' }]
   },
   {
     id: 'evaluate',
-    title: 'Compare the two models',
-    summary: 'The logs are split by time, both models are built on the earlier part and ranked on the later part.',
+    title: 'Compare three ranking models',
+    summary: 'The logs are split by time, three ranking approaches are evaluated on the same held-out candidates.',
     scripts: [
       { file: 'train_test_split.py', message: 'Train/Test Split Completed Successfully!' },
       { file: 'model_comparison.py', message: 'Both models created successfully!' },
       { file: 'candidate_check.py', message: 'Positive candidate dataset saved!' },
       { file: 'negative_candidates.py', message: 'Negative candidate dataset saved!' },
-      { file: 'final_evaluation.py', message: 'Final evaluation completed successfully!' }
+      { file: 'ml_ranking.py', message: 'ML candidate scores written' },
+      { file: 'final_evaluation.py', message: 'Final evaluation completed successfully!' },
+      { file: 'significance_test.py', message: 'Pairwise significance summary saved' }
     ]
   },
   {
@@ -48,11 +50,13 @@ const result = (name, s) =>
 /** Terminal steps for one stage. Scores, when given, come from the committed CSV files. */
 export function terminalScript(stage, scores) {
   return stage.scripts.flatMap(({ file, message }) => {
-    const steps = [{ type: 'command', text: `docker compose exec spark python ${file}` }];
+    const args = file === 'recommend_videos.py' ? ' --max-users 10' : '';
+    const steps = [{ type: 'command', text: `docker compose exec spark python ${file}${args}` }];
     if (file === 'final_evaluation.py' && scores) {
       steps.push(
         { type: 'output', tone: 'strong', text: result('Traditional', scores.traditional) },
-        { type: 'output', tone: 'strong', text: result('Adaptive', scores.adaptive) }
+        { type: 'output', tone: 'strong', text: result('Adaptive', scores.adaptive) },
+        ...(scores.ml ? [{ type: 'output', tone: 'strong', text: result('ML ranker', scores.ml) }] : [])
       );
     }
     steps.push({ type: 'output', tone: 'success', text: message });

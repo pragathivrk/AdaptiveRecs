@@ -26,12 +26,6 @@ positive = test.filter(
     (F.col("is_hate") != 1)
 ).select("user_id", "video_id").distinct()
 
-# Select 50 evaluation users
-users = positive.select("user_id").distinct() \
-    .orderBy("user_id").limit(50)
-
-positive = positive.join(users, "user_id")
-
 # Exclude videos seen in training
 watched = train.select(
     "user_id", "video_id"

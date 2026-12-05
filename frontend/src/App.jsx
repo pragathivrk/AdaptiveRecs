@@ -6,10 +6,12 @@ import Results from './components/Results.jsx';
 import UserExplorer from './components/UserExplorer.jsx';
 import Pipeline from './components/Pipeline.jsx';
 import Footer from './components/Footer.jsx';
-import { useScores } from './data/load.js';
+import { useBehaviorMetrics, useScores, useSignificance } from './data/load.js';
 
 export default function App() {
   const scores = useScores();
+  const significance = useSignificance();
+  const behavior = useBehaviorMetrics();
   return (
     <>
       <Header />
@@ -17,7 +19,7 @@ export default function App() {
         <Hero />
         <Research scores={scores} />
         <ScoreView />
-        <Results scores={scores} />
+        <Results scores={scores} significance={significance} behavior={behavior} />
         <UserExplorer />
         <Pipeline scores={scores} />
       </main>

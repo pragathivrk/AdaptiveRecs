@@ -3,12 +3,13 @@ import { METRICS } from '../data/transform.js';
 
 const SERIES = [
   { key: 'traditional', label: 'Traditional', color: 'bg-amber' },
-  { key: 'adaptive', label: 'Adaptive', color: 'bg-blue' }
+  { key: 'adaptive', label: 'Adaptive', color: 'bg-blue' },
+  { key: 'ml', label: 'ML ranker', color: 'bg-slate-500' }
 ];
 
 const format = value => value.toFixed(3);
 
-function Table({ scores }) {
+function Table({ scores, series }) {
   return (
     <table className="mt-6 w-full text-left tabular-nums">
       <thead>
@@ -16,7 +17,7 @@ function Table({ scores }) {
           <th scope="col" className="py-2 font-medium">
             Metric
           </th>
-          {SERIES.map(series => (
+          {series.map(series => (
             <th key={series.key} scope="col" className="py-2 text-right font-medium">
               {series.label}
             </th>
@@ -29,7 +30,7 @@ function Table({ scores }) {
             <th scope="row" className="py-3 font-medium">
               {metric.label}
             </th>
-            {SERIES.map(series => (
+            {series.map(series => (
               <td key={series.key} className="py-3 text-right">
                 {format(scores[series.key][metric.key])}
               </td>
@@ -41,9 +42,9 @@ function Table({ scores }) {
   );
 }
 
-function Bars({ scores }) {
+function Bars({ scores, series }) {
   const [active, setActive] = useState(null);
-  const peak = Math.max(...SERIES.flatMap(s => METRICS.map(m => scores[s.key][m.key])));
+  const peak = Math.max(...series.flatMap(s => METRICS.map(m => scores[s.key][m.key])));
   const max = Math.min(1, Math.max(0.1, Math.ceil(peak * 11.5) / 10));
   const ticks = [0, 1 / 3, 2 / 3, 1].map(t => t * max);
 
@@ -51,7 +52,7 @@ function Bars({ scores }) {
     <div className="mt-6">
       {METRICS.map(metric => {
         const difference = scores.adaptive[metric.key] - scores.traditional[metric.key];
-        const summary = SERIES.map(s => `${s.label} ${format(scores[s.key][metric.key])}`).join(', ');
+        const summary = series.map(s => `${s.label} ${format(scores[s.key][metric.key])}`).join(', ');
         return (
           <div
             key={metric.key}
@@ -82,7 +83,7 @@ function Bars({ scores }) {
                   style={{ left: `${(tick / max) * 100}%` }}
                 />
               ))}
-              {SERIES.map(series => {
+              {series.map(series => {
                 const value = scores[series.key][metric.key];
                 const width = `${(Math.max(0, value) / max) * 100}%`;
                 return (
@@ -111,11 +112,12 @@ function Bars({ scores }) {
 
 export default function MetricChart({ scores }) {
   const [asTable, setAsTable] = useState(false);
+  const series = SERIES.filter(item => scores[item.key]);
   return (
     <figure className="rounded-3xl border border-rule bg-paper p-6 sm:p-8">
       <figcaption className="flex flex-wrap items-center justify-between gap-3">
         <ul className="flex gap-5 text-sm">
-          {SERIES.map(series => (
+          {series.map(series => (
             <li key={series.key} className="flex items-center gap-2">
               <span className={`size-3 rounded-[3px] ${series.color}`} aria-hidden="true" />
               {series.label}
@@ -130,7 +132,7 @@ export default function MetricChart({ scores }) {
           {asTable ? 'Show chart' : 'Show table'}
         </button>
       </figcaption>
-      {asTable ? <Table scores={scores} /> : <Bars scores={scores} />}
+      {asTable ? <Table scores={scores} series={series} /> : <Bars scores={scores} series={series} />}
     </figure>
   );
 }

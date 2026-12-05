@@ -1,61 +1,89 @@
 import { useEffect, useState } from 'react';
-import { parseCsv } from './csv.js';
-import { toInterestsByUser, toModelScores, toRecommendations } from './transform.js';
+import { toInterestsByUser, toModelScores, toRecommendationsByUser, toSignificance } from './transform.js';
 
-// Files written by the pipeline. Vite only lists the ones that exist.
-const exported = import.meta.glob('../../../dashboard/data/*.csv', {
-  query: '?url',
-  import: 'default',
-  eager: true
-});
-
-// Made-up rows, used only for the two files that are not committed to the repo.
-const samples = import.meta.glob('./sample/*.csv', { query: '?url', import: 'default', eager: true });
-
-async function read(name) {
-  const real = exported[`../../../dashboard/data/${name}.csv`];
-  const url = real ?? samples[`./sample/${name}.csv`];
-  if (!url) {
-    throw new Error(`dashboard/data/${name}.csv is missing. Run export_dashboard.py and copy the file there.`);
+async function request(path) {
+  const response = await fetch(path);
+  if (!response.ok) {
+    let message = `API request failed (HTTP ${response.status}).`;
+    try {
+      const body = await response.json();
+      if (body.detail) message = body.detail;
+    } catch {
+      // Keep the HTTP status message if the server did not return JSON.
+    }
+    throw new Error(message);
   }
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`Could not load ${name}.csv (HTTP ${response.status}).`);
-  return { rows: parseCsv(await response.text()), isSample: !real };
+  return response.json();
 }
 
+const emptyRows = { status: 'ready', data: { byUser: new Map(), isSample: false } };
+
 async function loadScores() {
-  const [traditional, adaptive] = await Promise.all([read('traditional'), read('adaptive')]);
+  const data = await request('/api/models/scores');
   return {
-    traditional: toModelScores(traditional.rows, 'traditional.csv'),
-    adaptive: toModelScores(adaptive.rows, 'adaptive.csv')
+    traditional: toModelScores([{ ...data.traditional, n_users: String(data.traditional.userCount ?? '') }], 'traditional API response'),
+    adaptive: toModelScores([{ ...data.adaptive, n_users: String(data.adaptive.userCount ?? '') }], 'adaptive API response'),
+    ml: data.ml ? toModelScores([{ ...data.ml, n_users: String(data.ml.userCount ?? '') }], 'ML API response') : null
   };
 }
 
-async function loadRecommendations() {
-  const { rows, isSample } = await read('recommendations');
-  return { items: toRecommendations(rows), isSample };
+async function loadSignificance() {
+  const data = await request('/api/significance');
+  return { available: data.available, rows: data.available ? toSignificance(data.rows) : [] };
 }
 
-async function loadInterests() {
-  const { rows, isSample } = await read('interests');
-  return { byUser: toInterestsByUser(rows), isSample };
+async function loadBehaviorMetrics() {
+  return request('/api/metrics/behavior');
 }
 
-function useResource(loader) {
+async function loadUsers() {
+  const data = await request('/api/users');
+  return { users: data.users.sort((a, b) => a.user_id - b.user_id), isSample: data.is_sample };
+}
+
+async function loadInterests(userId) {
+  const data = await request(`/api/users/${userId}/interests`);
+  const rows = data.interests.map(row => ({
+    user_id: String(data.user_id),
+    tag: row.tag,
+    interest_score: String(row.score),
+    interaction_count: String(row.interactions)
+  }));
+  return { byUser: toInterestsByUser(rows), isSample: data.is_sample };
+}
+
+async function loadRecommendations(userId) {
+  const data = await request(`/api/users/${userId}/recommendations`);
+  const rows = data.recommendations.map(row => ({
+    user_id: String(data.user_id),
+    rank: String(row.rank),
+    video_id: String(row.videoId),
+    recommendation_score: String(row.score)
+  }));
+  return { byUser: toRecommendationsByUser(rows), isSample: data.is_sample };
+}
+
+function useResource(key, loader) {
   const [state, setState] = useState({ status: 'loading' });
   useEffect(() => {
     let active = true;
-    loader().then(
+    if (key === null && loader !== loadScores && loader !== loadSignificance && loader !== loadUsers) {
+      setState(emptyRows);
+      return () => { active = false; };
+    }
+    setState({ status: 'loading' });
+    loader(key).then(
       data => active && setState({ status: 'ready', data }),
       error => active && setState({ status: 'error', message: error.message })
     );
-    return () => {
-      active = false;
-    };
-  }, [loader]);
+    return () => { active = false; };
+  }, [key, loader]);
   return state;
 }
 
-export const useScores = () => useResource(loadScores);
-export const useRecommendations = () => useResource(loadRecommendations);
-export const useInterests = () => useResource(loadInterests);
+export const useScores = () => useResource('scores', loadScores);
+export const useSignificance = () => useResource('significance', loadSignificance);
+export const useBehaviorMetrics = () => useResource('behavior', loadBehaviorMetrics);
+export const useUsers = () => useResource('users', loadUsers);
+export const useRecommendations = userId => useResource(userId, loadRecommendations);
+export const useInterests = userId => useResource(userId, loadInterests);

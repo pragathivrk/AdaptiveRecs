@@ -1,6 +1,4 @@
 /data/
-/dashboard/data/interests.csv
-/dashboard/data/recommendations.csv
 /scripts_backup
 
 __pycache__/

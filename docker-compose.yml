@@ -44,6 +44,20 @@ services:
     command: ["sleep", "infinity"]
     mem_limit: 3g
 
+  api:
+    build:
+      context: ./backend
+    container_name: adaptiverecs-api
+    ports:
+      - "8000:8000"
+    environment:
+      ADAPTIVERECS_DATA_DIR: /data
+      ADAPTIVERECS_SAMPLE_DIR: /samples
+    volumes:
+      - ./dashboard/data:/data:ro
+      - ./frontend/src/data/sample:/samples:ro
+    restart: unless-stopped
+
 volumes:
   namenode_data:
   datanode_data:

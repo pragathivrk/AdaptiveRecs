@@ -1,10 +1,23 @@
+import argparse
 
-from pyspark.sql import SparkSession
+from pyspark.sql import SparkSession, Window
 from pyspark.sql.functions import (
-    col, split, explode, trim, sum as spark_sum,
-    row_number, desc
+    col, desc, explode, row_number, split, sum as spark_sum, trim
 )
-from pyspark.sql.window import Window
+
+
+parser = argparse.ArgumentParser(
+    description="Generate top-ten recommendations for the most active user profiles."
+)
+parser.add_argument(
+    "--max-users",
+    type=int,
+    default=10,
+    help="Maximum number of profiles to recommend for (default: 10).",
+)
+args = parser.parse_args()
+if args.max_users < 1:
+    parser.error("--max-users must be at least 1")
 
 spark = (
     SparkSession.builder
@@ -17,75 +30,80 @@ spark = (
 
 base = "hdfs://namenode:9000/recommendation/"
 
-# Select a user
-user_id = 186
+# Choose a reproducible dashboard cohort by profile interaction coverage.
+interests = spark.read.parquet(base + "output/user_interests")
+user_ids = (
+    interests.groupBy("user_id")
+    .agg(spark_sum("interaction_count").alias("profile_interactions"))
+    .orderBy(desc("profile_interactions"), col("user_id").asc())
+    .limit(args.max_users)
+    .select("user_id")
+)
+selected_ids = [row.user_id for row in user_ids.collect()]
+if not selected_ids:
+    raise ValueError("No user profiles were found in output/user_interests")
+print(f"Generating recommendations for {len(selected_ids)} users: {selected_ids}")
 
-# Load user interest scores
-interests = spark.read.parquet(
-    base + "output/user_interests"
-).filter(col("user_id") == user_id)
+selected_interests = interests.join(user_ids, on="user_id", how="inner")
 
-# Load video metadata
+# Load video metadata and split each video's tags.
 videos = spark.read.csv(
     base + "kuairand/video_features_basic_1k.csv",
     header=True,
-    inferSchema=True
+    inferSchema=True,
+)
+video_tags = (
+    videos.select(
+        "video_id",
+        explode(split(col("tag"), ",")).alias("tag"),
+    )
+    .withColumn("tag", trim(col("tag")))
+    .filter(col("tag").isNotNull() & (col("tag") != ""))
+    .dropDuplicates(["video_id", "tag"])
 )
 
-# Split multiple tags
-video_tags = videos.select(
-    "video_id",
-    explode(split(col("tag"), ",")).alias("tag")
-).withColumn(
-    "tag", trim(col("tag"))
-).filter(
-    (col("tag").isNotNull()) &
-    (col("tag") != "")
-).dropDuplicates(["video_id", "tag"])
-
-# Match videos with user's preferred tags
+# Sum the selected user's interest scores for each tagged video.
 matches = video_tags.join(
-    interests.select("tag", "interest_score"),
+    selected_interests.select("user_id", "tag", "interest_score"),
     on="tag",
-    how="inner"
+    how="inner",
 )
-
-# Calculate recommendation scores
-recommendations = matches.groupBy(
-    "video_id"
-).agg(
+recommendations = matches.groupBy("user_id", "video_id").agg(
     spark_sum("interest_score").alias("recommendation_score")
 )
 
-# Remove videos already watched
-interactions = spark.read.parquet(
-    base + "processed/interactions"
+# Exclude videos each user has already watched.
+interactions = spark.read.parquet(base + "processed/interactions")
+watched = (
+    interactions.filter(col("user_id").isin(selected_ids))
+    .select("user_id", "video_id")
+    .distinct()
 )
-
-watched = interactions.filter(
-    col("user_id") == user_id
-).select("video_id").distinct()
-
 recommendations = recommendations.join(
     watched,
-    on="video_id",
-    how="left_anti"
+    on=["user_id", "video_id"],
+    how="left_anti",
 )
 
-# Get Top 10 videos
-top10 = recommendations.orderBy(
-    desc("recommendation_score"),
-    col("video_id")
-).limit(10)
-
-print(f"\nTop 10 Recommendations for User {user_id}:")
-top10.show(truncate=False)
-
-# Save recommendations to Hadoop
-top10.write.mode("overwrite").parquet(
-    base + f"output/recommendations_user_{user_id}"
+# Keep each user's top ten, with an explicit rank for the dashboard.
+rank_window = Window.partitionBy("user_id").orderBy(
+    desc("recommendation_score"), col("video_id").asc()
+)
+top10 = (
+    recommendations.withColumn("rank", row_number().over(rank_window))
+    .filter(col("rank") <= 10)
+    .select("user_id", "video_id", "recommendation_score", "rank")
 )
 
-print("Recommendations generated successfully!")
+print("Top Recommendations by User:")
+top10.orderBy("user_id", "rank").show(len(selected_ids) * 10, truncate=False)
+
+top10.write.mode("overwrite").parquet(base + "output/recommendations")
+
+print(
+    "Recommendations generated for",
+    top10.select("user_id").distinct().count(),
+    "users.",
+)
 
 spark.stop()

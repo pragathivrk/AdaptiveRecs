@@ -1,9 +1,7 @@
 
 from pyspark.sql import SparkSession
-from pyspark.sql.functions import (
-    col, when, avg, count, max as spark_max,
-    exp, lit, greatest, least
-)
+from pyspark.sql.functions import avg, col, count, max as spark_max
+from scoring import add_engagement_features
 
 spark = (
     SparkSession.builder
@@ -21,49 +19,12 @@ df = spark.read.parquet(
     base + "processed/interactions"
 )
 
-# Watch completion ratio
-df = df.withColumn(
-    "completion_rate",
-    when(
-        col("duration_ms") > 0,
-        least(
-            col("play_time_ms") / col("duration_ms"),
-            lit(1.0)
-        )
-    ).otherwise(0.0)
-)
-
-# Engagement score
-df = df.withColumn(
-    "engagement_score",
-    0.40 * col("completion_rate") +
-    0.20 * col("is_like") +
-    0.15 * col("is_forward") +
-    0.10 * col("is_comment") +
-    0.15 * col("long_view") -
-    0.30 * col("is_hate")
-)
-
 # Interest decay based on recency
 # Assumes time_ms is a Unix timestamp in milliseconds
 latest = df.agg(
     spark_max("time_ms").alias("latest")
 ).first()["latest"]
-
-days_old = (
-    (lit(latest) - col("time_ms")) /
-    lit(86400000.0)
-)
-
-df = df.withColumn(
-    "recency_weight",
-    exp(-0.05 * greatest(days_old, lit(0.0)))
-)
-
-df = df.withColumn(
-    "adaptive_score",
-    col("engagement_score") * col("recency_weight")
-)
+df = add_engagement_features(df, latest)
 
 print("Sample Engagement Scores:")
 df.select(

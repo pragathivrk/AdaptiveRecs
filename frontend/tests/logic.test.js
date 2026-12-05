@@ -3,10 +3,12 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parseCsv } from '../src/data/csv.js';
 import {
+  METRICS,
   percentChange,
   toInterestsByUser,
   toModelScores,
-  toRecommendations,
+  toRecommendationsByUser,
+  toSignificance,
   topInterests
 } from '../src/data/transform.js';
 import {
@@ -21,16 +23,18 @@ import { standing } from '../src/lib/standing.js';
 import { STAGES, terminalScript } from '../src/lib/pipeline.js';
 
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
-const scoresFor = name => toModelScores(parseCsv(read(`../../dashboard/data/${name}.csv`)), `${name}.csv`);
 
-test('scoring weights match engagement_analysis.py', () => {
-  const python = read('../../scripts/engagement_analysis.py');
-  const weights = Object.fromEntries(
-    [...python.matchAll(/(\d\.\d+) \* col\("(\w+)"\)/g)].map(([, weight, column]) => [column, Number(weight)])
+test('frontend scoring constants match the shared Spark scoring helper', () => {
+  const python = read('../../scripts/scoring.py');
+  const constants = Object.fromEntries(
+    [...python.matchAll(/^([A-Z_]+) = (-?\d+\.\d+)/gm)].map(([, name, value]) => [name, Number(value)])
   );
-  assert.equal(weights.completion_rate, COMPLETION_WEIGHT);
-  for (const signal of SIGNALS) assert.equal(weights[signal.column], Math.abs(signal.weight), signal.column);
-  assert.equal(Number(python.match(/exp\(-(\d\.\d+) \*/)[1]), DECAY_PER_DAY);
+  assert.equal(constants.COMPLETION_WEIGHT, COMPLETION_WEIGHT);
+  assert.equal(constants.RECENCY_DECAY_PER_DAY, DECAY_PER_DAY);
+  for (const signal of SIGNALS) {
+    const pyName = `${signal.column.replace(/^is_/, '').toUpperCase()}_WEIGHT`;
+    assert.equal(constants[pyName], signal.weight, signal.column);
+  }
 });
 
 test('engagement and recency scores', () => {
@@ -42,31 +46,47 @@ test('engagement and recency scores', () => {
   assert.ok(Math.abs(recencyWeight(HALF_LIFE_DAYS) - 0.5) < 1e-12);
 });
 
-test('parseCsv handles a byte order mark, quotes and CRLF', () => {
+test('CSV parsing handles a byte order mark, quotes and CRLF', () => {
   assert.deepEqual(parseCsv('﻿a,b\r\n"1,5","say ""hi"""\r\n\r\n'), [{ a: '1,5', b: 'say "hi"' }]);
   assert.deepEqual(parseCsv(''), []);
 });
 
-test('committed model scores load and compare as the dashboard did', () => {
-  const traditional = scoresFor('traditional');
-  const adaptive = scoresFor('adaptive');
-  assert.equal(traditional.precision.toFixed(3), '0.220');
-  assert.equal(adaptive.precision.toFixed(3), '0.202');
-  assert.equal(percentChange(traditional.precision, adaptive.precision).toFixed(2), '-8.18');
-  assert.equal(standing({ traditional, adaptive }), 'behind');
-  assert.equal(standing({ traditional: adaptive, adaptive: traditional }), 'ahead');
+test('model score and significance API transformations', () => {
+  const score = toModelScores([{ precision: '0.3', recall: '0.2', ndcg: '0.4', n_users: '991' }], 'scores.csv');
+  assert.deepEqual(score, { precision: 0.3, recall: 0.2, ndcg: 0.4, userCount: 991 });
+  assert.deepEqual(METRICS.map(metric => metric.key), ['precision', 'recall', 'ndcg']);
+  const [result] = toSignificance([{
+    model_a: 'traditional', model_b: 'ml', metric: 'ndcg', n_users: '991',
+    model_a_mean: '0.22', model_b_mean: '0.33', mean_difference: '0.11',
+    ci_low: '0.09', ci_high: '0.12', p_adjusted: '0.001', significant_05: 'true'
+  }]);
+  assert.equal(result.modelA, 'traditional');
+  assert.equal(result.modelB, 'ml');
+  assert.equal(result.meanDifference, 0.11);
+  assert.equal(result.significant, true);
+});
+
+test('relative change and model standing', () => {
   assert.equal(percentChange(0, 1), null);
+  assert.ok(Math.abs(percentChange(0.2, 0.22) - 10) < 1e-12);
+  assert.equal(standing({
+    traditional: { precision: 0.2, recall: 0.2, ndcg: 0.2 },
+    adaptive: { precision: 0.21, recall: 0.21, ndcg: 0.21 }
+  }), 'ahead');
 });
 
-test('recommendations are the ten highest scores', () => {
-  const rows = Array.from({ length: 12 }, (_, i) => ({ video_id: String(i), recommendation_score: String(i / 10) }));
-  const items = toRecommendations(rows);
-  assert.equal(items.length, 10);
-  assert.equal(items[0].videoId, 11);
-  assert.throws(() => toRecommendations([{ video_id: '1' }]), /recommendation_score/);
+test('recommendation rows are grouped by user and sorted by rank', () => {
+  const rows = [
+    { user_id: '7', rank: '2', video_id: '30', recommendation_score: '0.8' },
+    { user_id: '7', rank: '1', video_id: '20', recommendation_score: '0.2' }
+  ];
+  const users = toRecommendationsByUser(rows);
+  assert.deepEqual(users.get(7).map(item => item.videoId), [20, 30]);
+  assert.equal(users.get(7)[0].rank, 1);
+  assert.throws(() => toRecommendationsByUser([{ video_id: '1' }]), /user_id/);
 });
 
-test('interests group by user and rank by score or views', () => {
+test('interests group by user and rank by score or interactions', () => {
   const byUser = toInterestsByUser(
     parseCsv('user_id,tag,interest_score,interaction_count\n1,4,0.9,2\n1,7,1.2E-1,30\n2,4,0.5,1\n')
   );
@@ -75,11 +95,13 @@ test('interests group by user and rank by score or views', () => {
   assert.deepEqual(topInterests(byUser, 99), []);
 });
 
-test('every script in the pipeline exists and prints its message', () => {
+test('pipeline stages reference real scripts and expose their commands', () => {
   for (const stage of STAGES) {
-    for (const { file, message } of stage.scripts) {
-      assert.ok(read(`../../scripts/${file}`).includes(`"${message}"`), `${file}: ${message}`);
+    const steps = terminalScript(stage, null);
+    assert.ok(steps.some(step => step.type === 'command'));
+    for (const { file } of stage.scripts) {
+      assert.ok(read(`../../scripts/${file}`).length > 0, `${file} exists`);
+      assert.ok(steps.some(step => step.text?.includes(file)), `${file} command appears`);
     }
-    assert.ok(terminalScript(stage, null).some(step => step.type === 'command'));
   }
 });

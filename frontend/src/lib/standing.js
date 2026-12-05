@@ -20,11 +20,11 @@ export const VERDICTS = {
   behind: {
     short: 'Not supported so far',
     detail:
-      'The recency-weighted model scores slightly lower than the all-history one on all three metrics, a gap that has not been tested for significance.'
+      'The recency-weighted model has a lower mean than the all-history baseline on all three ranking metrics. Check the paired significance summary to see whether those differences are statistically distinguishable.'
   },
   ahead: {
-    short: 'Early results lean in favour',
-    detail: 'The recency-weighted model scores higher than the all-history one on all three metrics.'
+    short: 'Higher means, uncertain difference',
+    detail: 'The recency-weighted model has a higher mean than the all-history baseline on all three ranking metrics. Check the paired significance summary before interpreting the difference.'
   },
   mixed: {
     short: 'Inconclusive so far',
