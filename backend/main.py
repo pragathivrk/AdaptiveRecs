@@ -5,10 +5,12 @@ from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 
 
 DATA_DIR = Path(os.getenv("ADAPTIVERECS_DATA_DIR", "../dashboard/data")).resolve()
 SAMPLE_DIR = Path(os.getenv("ADAPTIVERECS_SAMPLE_DIR", "../frontend/src/data/sample")).resolve()
+STATIC_DIR = Path(os.getenv("ADAPTIVERECS_STATIC_DIR", "../frontend/dist")).resolve()
 SAMPLE_FILES = {"recommendations.csv", "interests.csv"}
 app = FastAPI(title="AdaptiveRecs API", version="1.0.0")
 app.add_middleware(
@@ -196,3 +198,18 @@ def user_recommendations(user_id: int):
             for row in data
         ],
     }
+
+
+@app.get("/{path:path}", include_in_schema=False)
+def frontend(path: str):
+    """Serve the built React app when packaged in the public deployment image."""
+    index = STATIC_DIR / "index.html"
+    if not index.is_file():
+        raise HTTPException(status_code=404, detail="Frontend build is not available.")
+
+    requested = (STATIC_DIR / path).resolve()
+    if requested != STATIC_DIR and STATIC_DIR not in requested.parents:
+        raise HTTPException(status_code=404, detail="Not found.")
+    if requested.is_file():
+        return FileResponse(requested)
+    return FileResponse(index)

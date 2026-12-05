@@ -133,6 +133,19 @@ Open [http://localhost:5175/](http://localhost:5175/). The API health endpoint i
 
 If Vite reports that another dev server already owns port 5175, use the existing Vite terminal and refresh the page. Do not start a second server for the same frontend folder.
 
+## Publish a public demo on Render
+
+The repository includes a Render Blueprint and `Dockerfile.public` for a single public service. The service builds the React frontend, serves it from FastAPI, and includes the committed dashboard exports. This keeps the site and its `/api` endpoints on the same HTTPS origin.
+
+1. Sign in to [Render](https://render.com/) and choose **New > Blueprint**.
+2. Connect `pragathivrk/AdaptiveRecs` and select the `main` branch.
+3. Review the `adaptiverecs` web service from `render.yaml` and create it.
+4. Wait for the Docker build and deploy to finish, then open the `onrender.com` URL shown on the service page. `/api/health` checks API availability.
+
+The free web service may take a short time to wake after inactivity. The deployed image contains the current CSV exports at build time; push changed exports to GitHub and redeploy to publish updated data. KuaiRand raw files are not included and are not needed to serve the existing dashboard exports.
+
+This is a public demo: anyone with the URL can view the dashboard and its published aggregate/profile data. Do not deploy private or identifying data in the CSV exports.
+
 ## API endpoints
 
 | Method and path | Returns |
