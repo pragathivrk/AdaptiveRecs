@@ -13,6 +13,8 @@ AdaptiveRecs is a video recommendation project built with PySpark, Hadoop HDFS, 
 - A FastAPI service for scores, significance summaries, users, interests, and recommendations.
 - A React dashboard with model charts and a user profile explorer.
 
+The interactive profile lab includes a radar from the exported interest tags and a local feedback preview. Boost, dismiss, and “more like this” reorder only the browser preview; they do not update the Spark model or call a live ranking service. Match percentages are relative to the top exported score, not calibrated confidence probabilities. The UI response number is local frame timing, not API latency. Recommendation cards use generated abstract art because video thumbnails are not in the export.
+
 Explicit skip feedback and real-time profile updates are future work. KuaiRand provides dislike and watch-time signals, but does not provide a dedicated skip field. Any skip-rate proxy needs a documented definition and validation.
 
 ## Current evaluation snapshot
