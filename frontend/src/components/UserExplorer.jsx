@@ -50,7 +50,7 @@ function InterestList({ profile, userId, ranking, showAll, onToggleAll }) {
 function Explorer({ userRecords, users, userId, onSelectUser, interests, recommendations, bias, onBiasChange, events, latency, onSignal, onReset, resetKey }) {
   const [ranking, setRanking] = useState('score');
   const [showAllInterests, setShowAllInterests] = useState(false);
-  const profileUserCount = userRecords.data.users.filter(user => user.has_interests).length;
+  const profileUserCount = userRecords.users.filter(user => user.has_interests).length;
   const selectedIndex = users.indexOf(userId);
   const profile = interests.status === 'ready' ? interests.data.byUser.get(userId) ?? [] : [];
   const recItems = recommendations.status === 'ready' ? recommendations.data.byUser.get(userId) ?? [] : [];
