@@ -109,8 +109,7 @@ export default function ScoreView() {
       <div className="shell">
         <h2 className="section-title max-w-[20ch]">One view, scored the way the pipeline scores it</h2>
         <p className="section-lede mt-5">
-          How much someone watched and how they reacted make an engagement score. The adaptive side then shrinks that
-          score as the view gets older. Move the controls to see both.
+          Adjust watch behavior and age to see the engagement and recency scores.
         </p>
 
         <div className="mt-14 grid gap-14 lg:grid-cols-[0.9fr_1.1fr] lg:gap-20">

@@ -84,12 +84,11 @@ function Recommendations({ items }) {
   );
 }
 
-function Stat({ label, value, note }) {
+function Stat({ label, value }) {
   return (
     <div className="rounded-2xl border border-rule/80 bg-paper px-4 py-4 sm:px-5">
       <dt className="text-xs font-semibold uppercase tracking-[0.11em] text-slate">{label}</dt>
       <dd className="mt-2 font-display text-2xl font-semibold tracking-tight tabular-nums sm:text-3xl">{value}</dd>
-      <dd className="mt-1 text-xs leading-relaxed text-slate">{note}</dd>
     </div>
   );
 }
@@ -140,7 +139,7 @@ function Explorer({ userRecords }) {
               Choose a user profile
             </label>
             <p className="mt-2 text-sm leading-relaxed text-slate">
-              {users.length} users have recommendation lists and profiles; interest profiles are available for {number(profileUserCount)} users.
+              {users.length} users with recommendations · {number(profileUserCount)} interest profiles
             </p>
           </div>
 
@@ -177,16 +176,15 @@ function Explorer({ userRecords }) {
         </div>
 
         <dl className="mt-6 grid gap-3 sm:grid-cols-3">
-          <Stat label="Interest tags" value={number(profile.length)} note="Rows in this user's profile" />
-          <Stat label="Tag interactions" value={number(totalTagInteractions)} note="Summed across profile tags" />
-          <Stat label="Top videos" value={recommendations.status === 'ready' ? number(recommendationItems.length) : '…'} note="Unwatched ranked recommendations" />
+          <Stat label="Interest tags" value={number(profile.length)} />
+          <Stat label="Tag interactions" value={number(totalTagInteractions)} />
+          <Stat label="Top videos" value={recommendations.status === 'ready' ? number(recommendationItems.length) : '…'} />
         </dl>
       </div>
 
       <div className="mt-6 flex flex-col gap-3 border-b border-rule pb-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h3 className="font-display text-xl font-semibold tracking-tight">Interest profile for user {userId}</h3>
-          <p className="mt-1 text-sm text-slate">Every tag score and interaction count is available below.</p>
         </div>
         <fieldset>
           <legend className="sr-only">Sort interest tags</legend>
@@ -263,11 +261,12 @@ function Explorer({ userRecords }) {
                     No recommendation rows were exported for this user.
                   </p>
                 )}
-                <p className="mt-5 rounded-2xl bg-mist/80 px-4 py-3 text-sm leading-relaxed text-slate">
-                  Each tag profile is a normalized recency-weighted mean of this user's engagement scores. Video scores
-                  sum the matching tag profiles, then remove watched videos. Evaluation uses the same profile formula on
-                  training data only.
-                </p>
+                <details className="mt-5 rounded-2xl bg-mist/80 px-4 py-3 text-sm leading-relaxed text-slate">
+                  <summary className="cursor-pointer font-medium text-ink">How recommendations are scored</summary>
+                  <p className="mt-2">
+                    Tag profiles average engagement with recent views weighted more. Video scores sum matching tag interests and exclude watched videos; evaluation profiles use training history only.
+                  </p>
+                </details>
               </>
             )}
           </Status>
@@ -285,8 +284,7 @@ export default function UserExplorer() {
         <p className="text-xs font-semibold uppercase tracking-[0.14em] text-blue-deep">Personalized profiles</p>
         <h2 className="section-title mt-3">Explore a viewer, then inspect every score</h2>
         <p className="section-lede mt-5">
-          Compare a user's tag interests with their top unwatched videos. The recommendation selector includes only users
-          with exported lists; the profile file contains the full set of available user interests.
+          Explore a user’s interests and top unwatched videos.
         </p>
         <Status resource={users}>
           {data => <Explorer userRecords={data.users} />}

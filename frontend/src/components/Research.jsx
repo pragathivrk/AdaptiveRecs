@@ -10,16 +10,13 @@ export default function Research({ scores }) {
           <div>
             <h2 className="section-title">Taste changes. Watch history doesn’t forget.</h2>
             <p className="section-lede mt-5">
-              A recommender that leans on everything you have ever watched can keep serving the old thing after your
-              interests move on. The result is repetition, more skipping and less reason to stay.
+              Recent interests can matter more than old viewing history.
             </p>
           </div>
 
           <div className="lg:pt-2">
             <blockquote className="border-l-2 border-blue pl-6 font-display text-xl leading-snug font-medium tracking-tight sm:text-2xl">
-              An adaptive machine-learning recommendation system incorporating recent user behaviour, positive and
-              negative feedback, and interest decay will provide more relevant recommendations than a conventional
-              content-similarity-based recommendation system.
+              Recent behavior and interest decay can improve recommendations over a conventional baseline.
             </blockquote>
             <p className="mt-4 pl-6 text-sm text-slate">The project’s research hypothesis</p>
             {verdict && (

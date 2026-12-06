@@ -66,7 +66,7 @@ function BehaviorSummary({ resource }) {
             <div><dt className="text-xs text-slate">Mean completion rate</dt><dd className="mt-1 text-lg font-semibold tabular-nums">{(data.mean_completion_rate * 100).toFixed(2)}%</dd></div>
             <div><dt className="text-xs text-slate">Observed interactions</dt><dd className="mt-1 text-lg font-semibold tabular-nums">{data.n_interactions.toLocaleString()}</dd></div>
           </dl>
-          <p className="mt-3 text-xs leading-relaxed text-slate">Descriptive averages across observed interactions in the time-based test split; these are not model-attributed ranking outcomes.</p>
+          <p className="mt-3 text-xs leading-relaxed text-slate">Observed test-log averages, not model-specific outcomes.</p>
         </div>
       )}
     </Status>
@@ -85,8 +85,7 @@ export default function Results({ scores, significance, behavior }) {
         <div>
           <h2 className="section-title">{title}</h2>
           <p className="section-lede mt-5">
-            The traditional baseline weights views equally, and the adaptive baseline gives recent interactions more weight.
-            {hasMlRanker && ' The ML ranker learns a logistic model from earlier profile features and later training-period engagement labels.'}
+            Compare equal-weight, recency-weighted{hasMlRanker ? ', and learned' : ''} ranking.
           </p>
           {scores.status === 'ready' && (
             <dl className="mt-9 divide-y divide-rule border-y border-rule">
@@ -116,21 +115,15 @@ export default function Results({ scores, significance, behavior }) {
 
         <div>
           <Status resource={scores}>{data => <MetricChart scores={data} />}</Status>
-          <div className="mt-6 space-y-3 text-sm leading-relaxed text-slate">
-            <p>
-              Logs are split by time, the earlier 80% for profiles and the rest for testing. Each eligible user is ranked
-              over up to 10 later videos they engaged with and up to 50 sampled videos with no record of them watching.
+          <details className="mt-6 rounded-2xl border border-rule bg-paper px-5 py-4 text-sm leading-relaxed text-slate">
+            <summary className="cursor-pointer font-medium text-ink">Evaluation details</summary>
+            <p className="mt-3">
+              The earlier 80% of each timeline builds profiles; the rest is held out. Each user is ranked against up to 10 engaged videos and 50 sampled videos with no recorded view.
             </p>
-            <p>
-              Evaluation uses sampled candidates and unobserved videos as assumed negatives. Results are not full-catalog
-              performance.
-            </p>
-          </div>
+            <p className="mt-2">Unobserved videos are assumed negatives, so this is sampled-candidate—not full-catalog—performance.</p>
+          </details>
           <div className="mt-9">
-            <h3 className="font-display text-xl font-semibold tracking-tight">Paired user-level significance</h3>
-            <p className="mt-2 text-sm leading-relaxed text-slate">
-              Paired user-level tests compare models on the same users and adjust for nine model-and-metric comparisons.
-            </p>
+            <h3 className="font-display text-xl font-semibold tracking-tight">Significance</h3>
             <Significance resource={significance} />
             <BehaviorSummary resource={behavior} />
           </div>

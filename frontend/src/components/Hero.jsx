@@ -30,8 +30,7 @@ export default function Hero() {
           className="max-w-[17ch] text-[clamp(2rem,1rem+5.4vw,4.6rem)] leading-[0.99] font-[650] tracking-[-0.038em]"
         />
         <p className="mt-6 max-w-[36rem] text-lg leading-relaxed text-slate">
-          A Hadoop and Spark recommender that lets old viewing fade, then tests whether that ranks videos better than
-          counting everything equally.
+          A Spark recommender that lets older views fade and tests how that changes video rankings.
         </p>
         <div className="mt-9 flex flex-wrap justify-center gap-3">
           <a

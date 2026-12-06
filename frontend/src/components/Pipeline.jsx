@@ -14,7 +14,7 @@ export default function Pipeline({ scores }) {
       <div className="shell">
         <h2 className="section-title">From raw logs to a ranked list</h2>
         <p className="section-lede mt-5">
-          Five stages run in order on Hadoop and Spark. Pick one to see the commands behind it.
+          Select a stage to see its Spark commands.
         </p>
       </div>
 
@@ -54,8 +54,7 @@ export default function Pipeline({ scores }) {
         <div className="min-w-0">
           <TerminalReplay key={`${stage.id}-${data ? 'scored' : 'plain'}`} script={script} title="spark container" height={360} />
           <p className="mt-3 text-sm leading-relaxed text-slate">
-            A scripted replay of each script’s closing message and the committed scores, not a live run. The pipeline
-            expects the KuaiRand files to be in Hadoop already.
+            Command output is a replay, not a live pipeline run.
           </p>
         </div>
       </div>
