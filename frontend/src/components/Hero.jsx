@@ -2,7 +2,7 @@ import GradientASCII from './gradient-ascii/GradientASCII.jsx';
 import StaggeredText from './standins/StaggeredText.jsx';
 
 // Defined once so the component does not see a new array on every render.
-const SKY = ['#4f8ff7', '#e8f0ff', '#b4d0ff', '#7cb4fb'];
+const SKY = ['#b8f36b', '#eef3e8', '#78964d', '#ff866b'];
 
 export default function Hero() {
   return (
@@ -14,7 +14,6 @@ export default function Hero() {
           characters=" =+xX0S8#@"
           cellSize={18}
           density={0.8}
-          lightMode
           fontFamily="'Geist Mono Variable', ui-monospace, monospace"
         />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[78%] bg-[radial-gradient(130%_100%_at_50%_100%,var(--color-paper)_62%,transparent_100%)] sm:bg-[radial-gradient(62%_100%_at_50%_100%,var(--color-paper)_62%,transparent_100%)]" />
