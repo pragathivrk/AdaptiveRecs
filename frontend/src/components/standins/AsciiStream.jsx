@@ -36,7 +36,7 @@ export default function AsciiStream({ characters = '0123456789', streams = 11, s
     const draw = now => {
       const time = still ? 0 : now / 1000;
       context.clearRect(0, 0, width, height);
-      context.font = '500 12px "JetBrains Mono Variable", ui-monospace, monospace';
+      context.font = '500 12px "Geist Mono Variable", ui-monospace, monospace';
       context.textAlign = 'center';
       context.textBaseline = 'middle';
       const count = Math.ceil(width / STEP);

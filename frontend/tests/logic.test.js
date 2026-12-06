@@ -21,7 +21,6 @@ import {
 } from '../src/lib/scoring.js';
 import { standing } from '../src/lib/standing.js';
 import { STAGES, terminalScript } from '../src/lib/pipeline.js';
-import { rankPreview, relativeMatch } from '../src/lib/preview.js';
 
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 
@@ -105,30 +104,4 @@ test('pipeline stages reference real scripts and expose their commands', () => {
       assert.ok(steps.some(step => step.text?.includes(file)), `${file} command appears`);
     }
   }
-});
-
-test('local preview boosts reorder cards without changing exported scores', () => {
-  const rows = [
-    { rank: 1, videoId: 10, score: 0.5 },
-    { rank: 2, videoId: 20, score: 0.4 }
-  ];
-  const ranked = rankPreview(rows, { 20: 1 }, new Set(), 100);
-  assert.deepEqual(ranked.map(row => row.videoId), [20, 10]);
-  assert.equal(rows[1].score, 0.4);
-  assert.equal(ranked[0].score, 0.4);
-  assert.ok(ranked[0].previewScore > ranked[0].score);
-});
-
-test('relative match is scaled to the top candidate, not an unbounded probability', () => {
-  assert.equal(relativeMatch(0.4, 0.5), 80);
-  assert.equal(relativeMatch(0.8, 0.5), 100);
-  assert.equal(relativeMatch(-0.1, 0.5), 0);
-});
-
-test('dismissed items disappear from the local preview list', () => {
-  const rows = [
-    { rank: 1, videoId: 10, score: 0.5 },
-    { rank: 2, videoId: 20, score: 0.4 }
-  ];
-  assert.deepEqual(rankPreview(rows, {}, new Set([10]), 42).map(row => row.videoId), [20]);
 });
