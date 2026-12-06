@@ -1,16 +1,17 @@
 @import 'tailwindcss';
 
 @theme {
-  --color-paper: #0c1112;
-  --color-mist: #121b1c;
-  --color-ink: #eef3e8;
-  --color-slate: #a5b2aa;
-  --color-rule: #2b3b39;
-  --color-blue: #b8f36b;
-  --color-blue-deep: #d8ff95;
-  --color-blue-wash: #203023;
-  --color-amber: #ff866b;
-  --color-amber-wash: #382521;
+  --color-paper: #fffdf8;
+  --color-mist: #f2eee6;
+  --color-ink: #211b32;
+  --color-slate: #686477;
+  --color-rule: #e3dcd0;
+  --color-blue: #6652df;
+  --color-blue-deep: #4230b6;
+  --color-blue-wash: #eeeaff;
+  --color-amber: #f2765b;
+  --color-amber-wash: #fff0e9;
+  --color-signal: #598a48;
 
   --font-display: 'Bricolage Grotesque Variable', ui-sans-serif, system-ui, sans-serif;
   --font-sans: 'Instrument Sans Variable', ui-sans-serif, system-ui, sans-serif;
@@ -23,13 +24,13 @@
   }
 
   body {
-    color-scheme: dark;
+    color-scheme: light;
     background-color: var(--color-paper);
     background-image:
-      radial-gradient(ellipse at 70% 0%, rgb(184 243 107 / 0.075), transparent 42rem),
-      linear-gradient(rgb(213 255 149 / 0.025) 1px, transparent 1px),
-      linear-gradient(90deg, rgb(213 255 149 / 0.025) 1px, transparent 1px);
-    background-size: auto, 48px 48px, 48px 48px;
+      radial-gradient(ellipse at 76% -8%, rgb(102 82 223 / 0.11), transparent 38rem),
+      linear-gradient(rgb(66 48 182 / 0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(66 48 182 / 0.025) 1px, transparent 1px);
+    background-size: auto, 52px 52px, 52px 52px;
     color: var(--color-ink);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
@@ -48,7 +49,7 @@
   }
 
   ::selection {
-    color: #0c1112;
+    color: #fffdf8;
     background: var(--color-blue);
   }
 
@@ -78,6 +79,12 @@
   }
 }
 
+@keyframes signal-drift {
+  50% {
+    translate: 0 -0.6rem;
+  }
+}
+
 @layer components {
   .stagger-word {
     display: inline-block;
@@ -98,9 +105,9 @@
   .section-title {
     position: relative;
     font-size: clamp(2rem, 4.2vw, 3rem);
-    font-weight: 640;
+    font-weight: 720;
     line-height: 1.04;
-    letter-spacing: -0.028em;
+    letter-spacing: -0.045em;
   }
 
   .section-title::after {
@@ -109,12 +116,12 @@
     height: 0.2rem;
     margin-top: 1rem;
     border-radius: 999px;
-    background: linear-gradient(90deg, var(--color-blue), var(--color-amber));
+    background: linear-gradient(90deg, var(--color-blue), var(--color-amber), var(--color-signal));
     content: '';
   }
 
   #top {
-    background: radial-gradient(ellipse at 50% 0%, rgb(184 243 107 / 0.09), transparent 58%);
+    background: radial-gradient(ellipse at 50% 0%, rgb(102 82 223 / 0.13), transparent 60%);
   }
 
   #top::before {
@@ -124,9 +131,9 @@
     left: 50%;
     width: min(88vw, 76rem);
     height: min(88vw, 76rem);
-    border: 1px solid rgb(184 243 107 / 0.14);
+    border: 1px solid rgb(102 82 223 / 0.16);
     border-radius: 50%;
-    box-shadow: 0 0 0 3rem rgb(184 243 107 / 0.018), 0 0 0 7rem rgb(255 134 107 / 0.014);
+    box-shadow: 0 0 0 3rem rgb(102 82 223 / 0.025), 0 0 0 7rem rgb(242 118 91 / 0.025);
     content: '';
     pointer-events: none;
     transform: translateX(-50%);
@@ -135,12 +142,49 @@
   #results,
   #pipeline {
     background-image:
-      linear-gradient(145deg, rgb(184 243 107 / 0.045), transparent 45%),
-      repeating-linear-gradient(135deg, transparent 0 28px, rgb(238 243 232 / 0.012) 29px 30px);
+      linear-gradient(145deg, rgb(102 82 223 / 0.055), transparent 52%),
+      repeating-linear-gradient(135deg, transparent 0 30px, rgb(66 48 182 / 0.025) 31px 32px);
   }
 
   .rounded-3xl.border.border-rule.bg-paper {
-    box-shadow: 0 24px 70px -48px rgb(0 0 0 / 0.9), inset 0 1px rgb(238 243 232 / 0.035);
+    box-shadow: 0 22px 60px -44px rgb(47 35 83 / 0.32), inset 0 1px rgb(255 255 255 / 0.85);
+  }
+
+  .font-display {
+    font-feature-settings: 'ss01' on;
+  }
+
+  .signal-card-left {
+    animation: signal-drift 7s ease-in-out infinite;
+  }
+
+  .signal-card-right {
+    animation: signal-drift 8s ease-in-out -3s infinite;
+  }
+
+  .signal-card-main {
+    animation: signal-drift 9s ease-in-out -1.5s infinite;
+  }
+
+  .rounded-full,
+  .rounded-2xl,
+  .rounded-3xl {
+    transition-property: color, background-color, border-color, box-shadow, transform;
+    transition-duration: 180ms;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .signal-card-left,
+    .signal-card-right,
+    .signal-card-main {
+      animation: none;
+    }
+
+    .rounded-full,
+    .rounded-2xl,
+    .rounded-3xl {
+      transition-duration: 0ms;
+    }
   }
 
   .section-lede {

@@ -4,7 +4,7 @@ import { METRICS } from '../data/transform.js';
 const SERIES = [
   { key: 'traditional', label: 'Traditional', color: 'bg-amber' },
   { key: 'adaptive', label: 'Adaptive', color: 'bg-blue' },
-  { key: 'ml', label: 'ML ranker', color: 'bg-slate-500' }
+  { key: 'ml', label: 'ML ranker', color: 'bg-signal' }
 ];
 
 const format = value => value.toFixed(3);
