@@ -22,3 +22,6 @@ datanode_data/
 # Frontend
 frontend/node_modules/
 frontend/dist/
+
+# Local project report
+/PROJECT_REPORT.md
